@@ -18,6 +18,7 @@
  *   await push({ repo: "/work" });
  */
 
+import { clientSocketPath } from "./client-socket.ts";
 import { heldGrant } from "./concierge.ts";
 import { call, DoorCallError } from "../guest-room/protocol.ts";
 
@@ -144,14 +145,8 @@ function keeperEndpoint(): string {
   const sockPath = process.env.KEEPERD_SOCK;
   if (sockPath) return sockPath;
 
-  // In-box default: socket at /run/keeperd.sock
-  if (Bun.file("/run/keeperd.sock").size !== undefined) return "/run/keeperd.sock";
-
-  // Fallback for testing outside a box
-  const runtime = process.env.XDG_RUNTIME_DIR;
-  if (runtime) return `${runtime}/keeperd.sock`;
-  const home = process.env.HOME ?? "/tmp";
-  return `${home}/.claude-box/keeperd.sock`;
+  // In-box default: socket at /run/keeperd.sock; outside a box, keeperd's own.
+  return clientSocketPath("keeperd", process.env, "/run/keeperd.sock");
 }
 
 /** Send a request to keeperd and wait for response. */
