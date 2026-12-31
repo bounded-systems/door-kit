@@ -37,11 +37,10 @@ export { prepareSocket, type Env };
 /**
  * The claude-box run directory: ~/.claude-box/run
  * This is where door sockets live on macOS (no XDG_RUNTIME_DIR).
- * Throws without HOME: there is no other folder of the user's to name.
  */
 export const claudeBoxRunDir: RunDirFn = (env: Env): string => {
-  if (!env.HOME) throw new Error("no folder for door sockets: set HOME or XDG_RUNTIME_DIR");
-  return `${env.HOME}/.claude-box/run`;
+  const home = env.HOME ?? "/tmp";
+  return `${home}/.claude-box/run`;
 };
 
 /**
@@ -80,6 +79,5 @@ export function showUsage(
   description: string,
   envVars: Record<string, string> = {},
 ): void {
-  // The help text is written without an environment, so it names the folder in words.
-  genericShowUsage(name, description, () => "~/.claude-box/run", envVars);
+  genericShowUsage(name, description, claudeBoxRunDir, envVars);
 }

@@ -24,7 +24,6 @@ export function clientSocketPath(name: string, env: Env = process.env, mounted?:
   if (mounted && isSocket(mounted)) return mounted;
   const runtime = env.XDG_RUNTIME_DIR;
   if (runtime) return `${runtime}/${name}.sock`;
-  const run = claudeBoxRunDir(env); // throws without HOME
-  const direct = `${env.HOME}/.claude-box/${name}.sock`;
-  return isSocket(direct) ? direct : `${run}/${name}.sock`;
+  const direct = `${env.HOME ?? "/tmp"}/.claude-box/${name}.sock`;
+  return isSocket(direct) ? direct : `${claudeBoxRunDir(env)}/${name}.sock`;
 }
