@@ -37,6 +37,14 @@ name: auto-merge
 # never fetched or executed. A fork PR carries no OIDC identity and is skipped
 # by the reusable's own job condition — `pr-sweep` drains it weekly if it goes
 # clean.
+#
+# THIS COPY HAS ONE JOB THE TEMPLATE DOES NOT: `setting`. Where automatic merging is
+# switched off, the arm call can only fail, and `gate` then reads that red as a
+# broken check. So the setting is read first: off means one notice and no arm
+# job. A failed read is red, never "off". The read is GraphQL's
+# `autoMergeAllowed`, which the workflow's own token may see; REST's
+# `allow_auto_merge` is not returned to it. A re-roll from the template removes
+# this job.
 
 on:
   pull_request:
@@ -51,7 +59,35 @@ permissions:
   contents: read
 
 jobs:
+  setting:
+    runs-on: ubuntu-latest
+    outputs:
+      allowed: ${{ steps.read.outputs.allowed }}
+    steps:
+      - name: Is automatic merging switched on here?
+        id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+          NAME: ${{ github.event.repository.name }}
+        run: |
+          set -euo pipefail
+          if ! allowed="$(gh api graphql -f owner="$OWNER" -f name="$NAME" \
+              -f query='query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { autoMergeAllowed } }' \
+              --jq '.data.repository.autoMergeAllowed')"; then
+            echo "::error::could not read whether automatic merging is on in $OWNER/$NAME"
+            exit 1
+          fi
+          case "$allowed" in
+            true) echo "automatic merging is on here" ;;
+            false) echo "::notice title=not armed::automatic merging is off here; nothing armed" ;;
+            *) echo "::error::expected true or false for automatic merging in $OWNER/$NAME, got '$allowed'"; exit 1 ;;
+          esac
+          echo "allowed=$allowed" >> "$GITHUB_OUTPUT"
+
   auto-merge:
+    needs: setting
+    if: needs.setting.outputs.allowed == 'true'
     # The reusable can only narrow what it is handed — see the note above.
     permissions:
       contents: read
