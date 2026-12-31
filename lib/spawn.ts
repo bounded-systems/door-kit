@@ -210,6 +210,15 @@ export async function isAvailable(): Promise<boolean> {
 
 // ── CLI (for testing) ────────────────────────────────────────────────────────
 
+/** `<room> [--repo PATH]`: launch that room and say what was launched. */
+async function spawnRoom(room: string, args: string[]): Promise<number> {
+  const repoIdx = args.indexOf("--repo");
+  const repo = repoIdx >= 0 ? args[repoIdx + 1] : undefined;
+  const result = await spawn({ room, repo });
+  console.log(`spawned ${result.launchId} (pid ${result.pid})`);
+  return 0;
+}
+
 async function main(): Promise<number> {
   const [cmd, ...args] = Bun.argv.slice(2);
 
@@ -233,16 +242,12 @@ async function main(): Promise<number> {
       return 0;
     }
     case "spawn": {
-      const room = args[0];
+      const [room, ...rest] = args;
       if (!room) {
         console.error("usage: spawn <room> [--repo PATH]");
         return 1;
       }
-      const repoIdx = args.indexOf("--repo");
-      const repo = repoIdx >= 0 ? args[repoIdx + 1] : undefined;
-      const result = await spawn({ room, repo });
-      console.log(`spawned ${result.launchId} (pid ${result.pid})`);
-      return 0;
+      return spawnRoom(room, rest);
     }
     case "kill": {
       const launchId = args[0];
@@ -264,6 +269,10 @@ async function main(): Promise<number> {
       return 0;
     }
     default:
+      // Any other word is a room; launcherd refuses one it does not know.
+      if (cmd && cmd !== "help" && !cmd.startsWith("-") && !args.includes("-h") && !args.includes("--help")) {
+        return spawnRoom(cmd, args);
+      }
       console.log(`spawn — in-box client for launcherd
 
 Usage:
