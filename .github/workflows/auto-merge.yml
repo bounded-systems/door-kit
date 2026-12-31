@@ -84,20 +84,6 @@ jobs:
             *) echo "::error::expected true or false for automatic merging in $OWNER/$NAME, got '$allowed'"; exit 1 ;;
           esac
           echo "allowed=$allowed" >> "$GITHUB_OUTPUT"
-      # TEMPORARY, removed in the next commit: is `false` an answer, or what this
-      # token gets everywhere? And does a failed read exit non-zero?
-      - name: Control reads
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          on="$(gh api graphql -f query='{ repository(owner: "bounded-systems", name: "hooksmith") { autoMergeAllowed } }' --jq '.data.repository.autoMergeAllowed')"
-          echo "::notice title=control::a repository with automatic merging on reads as $on"
-          if gh api graphql -f query='{ repository(owner: "bounded-systems", name: "no-such-repository") { autoMergeAllowed } }' --jq '.data.repository.autoMergeAllowed'; then
-            echo "::notice title=control::a failed read exits zero"
-          else
-            echo "::notice title=control::a failed read exits non-zero"
-          fi
 
   auto-merge:
     needs: setting
