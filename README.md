@@ -6,6 +6,16 @@ imports these to *call* the doors over the
 [guest-room](https://github.com/bounded-systems/guest-room) protocol — it never holds
 credentials or speaks to the daemons directly.
 
+## Install
+
+```sh
+npx jsr add @bounded-systems/door-kit
+```
+
+```ts
+import { fetchRepo } from "@bounded-systems/door-kit/scout";
+```
+
 ## Clients
 
 | Module | Door | Talks to |
