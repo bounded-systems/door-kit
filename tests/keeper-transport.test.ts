@@ -56,4 +56,20 @@ describe("lib/keeper reaches keeperd over either shape KEEPERD_SOCK may hold", (
     const result = await commit({ repo: "/work", message: "tcp-mode", all: true });
     expect(result.commit).toBe("sha-for-tcp-mode");
   });
+
+  test("a message larger than the socket buffer arrives whole, both ways", async () => {
+    sockPath = `${tmpdir()}/keeper-transport-${crypto.randomUUID()}.sock`;
+    server = Bun.listen({
+      unix: sockPath,
+      socket: createDoorHandlers("keeper", {
+        commit: (p) => ({ commit: (p as { message: string }).message }),
+      }, noop),
+    });
+    process.env.KEEPERD_SOCK = sockPath;
+
+    // Three bytes a character, so chunk edges fall inside characters.
+    const message = "€".repeat(1_000_000);
+    const result = await commit({ repo: "/work", message, all: true });
+    expect(result.commit === message).toBe(true);
+  });
 });
