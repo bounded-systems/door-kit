@@ -378,28 +378,45 @@ export async function isAvailable(): Promise<boolean> {
 
 /**
  * Read an AI-authorship CLAIM from the file named by `$KEEPER_AUTHORSHIP_SINK`
- * (newline-delimited, repo-relative paths the model edited) and truncate it.
+ * (newline-delimited, repo-relative paths the model edited).
  * The sink is a self-report channel populated out-of-band — e.g. an agent's
  * edit hook — so the CLI need not know how the claim was produced; keeperd
  * reconciles it against the real staged diff. Absent / empty / unreadable → no
  * claim (keeperd then records no authorship). `$KEEPER_AUTHORSHIP_MODEL` labels
- * the model, if set.
+ * the model, if set. The sink keeps its lines until `clearSink` is called, so a
+ * failed commit can be tried again with the same claim.
  */
-async function readAuthorshipSink(): Promise<{ model?: string; aiAuthored: string[] } | undefined> {
+async function readAuthorshipSink(): Promise<
+  { authorship: { model?: string; aiAuthored: string[] }; clearSink: () => Promise<void> } | undefined
+> {
   const path = process.env.KEEPER_AUTHORSHIP_SINK;
   if (!path) return undefined;
   try {
     const f = Bun.file(path);
     if (!(await f.exists())) return undefined;
+    const sent = await f.text();
     const aiAuthored = [
-      ...new Set((await f.text()).split("\n").map((s) => s.trim()).filter(Boolean)),
+      ...new Set(sent.split("\n").map((s) => s.trim()).filter(Boolean)),
     ].sort();
-    await Bun.write(path, ""); // next commit starts fresh (best-effort)
     if (!aiAuthored.length) return undefined;
     const model = process.env.KEEPER_AUTHORSHIP_MODEL;
-    return { ...(model ? { model } : {}), aiAuthored };
+    return {
+      authorship: { ...(model ? { model } : {}), aiAuthored },
+      clearSink: () => dropSent(path, sent),
+    };
   } catch {
     return undefined;
+  }
+}
+
+/** Remove the lines a commit has recorded, keeping any added since they were
+ *  read. Best-effort: the commit already exists, so a failure must not undo it. */
+async function dropSent(path: string, sent: string): Promise<void> {
+  try {
+    const now = await Bun.file(path).text();
+    if (now.startsWith(sent)) await Bun.write(path, now.slice(sent.length));
+  } catch {
+    // the claim stays, and keeperd checks it against the next staged diff
   }
 }
 
@@ -415,13 +432,14 @@ async function main(): Promise<number> {
     case "commit": {
       const repo = args[0] ?? ".";
       const message = args[1] ?? "commit via keeper";
-      const authorship = await readAuthorshipSink();
+      const claim = await readAuthorshipSink();
       const result = await commit({
         repo,
         message,
         all: true,
-        ...(authorship ? { authorship } : {}),
+        ...(claim ? { authorship: claim.authorship } : {}),
       });
+      await claim?.clearSink();
       console.log(`committed ${result.commit}`);
       if (result.attestation) {
         console.log(`attestation: ${result.attestation.statementDigest}`);
