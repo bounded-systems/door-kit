@@ -16,6 +16,7 @@
  *   console.log(`Spawned ${result.launchId} (pid ${result.pid})`);
  */
 
+import { clientSocketPath } from "./client-socket.ts";
 import { call, DoorCallError } from "../guest-room/protocol.ts";
 
 // ── Types ────────────────────────────────────────────────────────────────────
@@ -111,10 +112,7 @@ function launcherdEndpoint(): string {
   if (envPath) return envPath;
 
   // Fallback for testing outside a box
-  const runtime = process.env.XDG_RUNTIME_DIR;
-  if (runtime) return `${runtime}/launcherd.sock`;
-  const home = process.env.HOME ?? "/tmp";
-  return `${home}/.claude-box/launcherd.sock`;
+  return clientSocketPath("launcherd");
 }
 
 /** Get current spawn depth from environment (set by launcherd in the manifest). */

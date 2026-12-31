@@ -18,6 +18,7 @@
  *   console.log(content.body);
  */
 
+import { clientSocketPath } from "./client-socket.ts";
 import { heldGrant } from "./concierge.ts";
 import { call, DoorCallError } from "../guest-room/protocol.ts";
 
@@ -288,14 +289,8 @@ function scoutEndpoint(): string {
   const sockPath = process.env.SCOUTD_SOCK;
   if (sockPath) return sockPath;
 
-  // In-box default: socket at /run/scoutd.sock
-  if (Bun.file("/run/scoutd.sock").size !== undefined) return "/run/scoutd.sock";
-
-  // Fallback for testing outside a box
-  const runtime = process.env.XDG_RUNTIME_DIR;
-  if (runtime) return `${runtime}/scoutd.sock`;
-  const home = process.env.HOME ?? "/tmp";
-  return `${home}/.claude-box/scoutd.sock`;
+  // In-box default: socket at /run/scoutd.sock; outside a box, scoutd's own.
+  return clientSocketPath("scoutd", process.env, "/run/scoutd.sock");
 }
 
 /** Send a request to scoutd and wait for response. */
