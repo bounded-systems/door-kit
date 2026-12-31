@@ -29,7 +29,7 @@ import { fetchRepo } from "@bounded-systems/door-kit/scout";
 ## guest-room is vendored
 
 `lib/` imports the guest-room engine (`../guest-room/{mod,protocol,daemon}.ts`). `./guest-room/`
-here is a **generated mirror** pinned to `bounded-systems/guest-room@e8cbeaa`, kept in lockstep
+here is a **generated mirror** pinned to `bounded-systems/guest-room@efa1dfe`, kept in lockstep
 the same way claude-box does — bump the pin and re-vendor the files together.
 
 _Extracted from claude-box `lib/` — decomposition epic `prx-ii01`, card 1b._
