@@ -21,6 +21,7 @@
  * See CONCIERGE.md.
  */
 
+import { clientSocketPath } from "./client-socket.ts";
 import { call } from "../guest-room/protocol.ts";
 import type { DoorGrant, SignedGrant, IssuerKeys } from "../guest-room/mod.ts";
 
@@ -36,12 +37,7 @@ export function heldGrant(door: string): SignedGrant | undefined {
 
 /** Resolve the concierge socket: $CONCIERGE_SOCK, else XDG runtime, else home. */
 function conciergeSocket(): string {
-  const envPath = process.env.CONCIERGE_SOCK;
-  if (envPath) return envPath;
-  const runtime = process.env.XDG_RUNTIME_DIR;
-  if (runtime) return `${runtime}/concierged.sock`;
-  const home = process.env.HOME ?? "/tmp";
-  return `${home}/.claude-box/concierged.sock`;
+  return process.env.CONCIERGE_SOCK || clientSocketPath("concierged");
 }
 
 /** Options for registering a capability provider with the concierge. */
