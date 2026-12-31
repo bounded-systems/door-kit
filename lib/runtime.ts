@@ -37,10 +37,11 @@ export { prepareSocket, type Env };
 /**
  * The claude-box run directory: ~/.claude-box/run
  * This is where door sockets live on macOS (no XDG_RUNTIME_DIR).
+ * Throws without HOME: there is no other folder of the user's to name.
  */
 export const claudeBoxRunDir: RunDirFn = (env: Env): string => {
-  const home = env.HOME ?? "/tmp";
-  return `${home}/.claude-box/run`;
+  if (!env.HOME) throw new Error("no folder for door sockets: set HOME or XDG_RUNTIME_DIR");
+  return `${env.HOME}/.claude-box/run`;
 };
 
 /**
@@ -60,15 +61,28 @@ export function createLogger(
   return genericLogger(name);
 }
 
+/** Stands for "no socket path was given"; no real path holds a NUL. */
+const NOT_GIVEN = "\0";
+
 /**
- * Parse CLI arguments for a claude-box daemon.
+ * Parse CLI arguments for a claude-box daemon. The default socket path is worked
+ * out only when neither a flag nor `<NAME>_SOCK` gives one, so a daemon that is
+ * given its path needs neither HOME nor XDG_RUNTIME_DIR.
  */
 export function parseArgs(
   name: string,
   argv: string[],
   env: Env = process.env,
 ): { command: string | undefined; socket: string; port: number | undefined } {
-  return genericParseArgs(name, argv, claudeBoxRunDir, env);
+  // The generic parser works out the default before it reads the flags, unless the
+  // variable is set.
+  const sockVar = `${name.toUpperCase()}_SOCK`;
+  const parsed = genericParseArgs(name, argv, claudeBoxRunDir, {
+    ...env,
+    [sockVar]: env[sockVar] ?? NOT_GIVEN,
+  });
+  if (parsed.socket !== NOT_GIVEN) return parsed;
+  return { ...parsed, socket: defaultSocketPath(name, env) };
 }
 
 /**
@@ -79,5 +93,6 @@ export function showUsage(
   description: string,
   envVars: Record<string, string> = {},
 ): void {
-  genericShowUsage(name, description, claudeBoxRunDir, envVars);
+  // The help text is written without an environment, so it names the folder in words.
+  genericShowUsage(name, description, () => "~/.claude-box/run", envVars);
 }

@@ -76,4 +76,11 @@ describe.each(CLIENTS)("the client of %s", (daemon, sockVar, status) => {
     listen(process.env[sockVar]!, "named");
     expect((await status()).version).toBe("named");
   });
+
+  test("needs no HOME when its variable names the socket", async () => {
+    delete process.env.HOME;
+    process.env[sockVar] = join(home, "named.sock");
+    listen(process.env[sockVar]!, "named");
+    expect((await status()).version).toBe("named");
+  });
 });

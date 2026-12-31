@@ -42,3 +42,17 @@ test("a socket directly in ~/.claude-box comes before `run`", () => {
   servers.push(Bun.listen({ unix: direct, socket: { data() {} } }));
   expect(clientSocketPath("keeperd", { HOME: dir })).toBe(direct);
 });
+
+test("with neither HOME nor XDG_RUNTIME_DIR it says so, and names no path", () => {
+  const missing = join(dir, "mounted.sock");
+  for (const env of [{}, { HOME: "" }]) {
+    expect(() => clientSocketPath("keeperd", env)).toThrow("set HOME or XDG_RUNTIME_DIR");
+    expect(() => clientSocketPath("keeperd", env, missing)).toThrow("set HOME or XDG_RUNTIME_DIR");
+  }
+});
+
+test("a socket at the in-box path needs no HOME", () => {
+  const mounted = join(dir, "mounted.sock");
+  servers.push(Bun.listen({ unix: mounted, socket: { data() {} } }));
+  expect(clientSocketPath("keeperd", {}, mounted)).toBe(mounted);
+});
