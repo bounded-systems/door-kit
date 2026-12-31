@@ -38,7 +38,7 @@ name: auto-merge
 # by the reusable's own job condition — `pr-sweep` drains it weekly if it goes
 # clean.
 #
-# THIS COPY HAS ONE JOB THE OTHERS DO NOT: `setting`. Where automatic merging is
+# THIS COPY HAS ONE JOB THE TEMPLATE DOES NOT: `setting`. Where automatic merging is
 # switched off, the arm call can only fail, and `gate` then reads that red as a
 # broken check. So the setting is read first: off means one notice and no arm
 # job. A failed read is red, never "off". The read is GraphQL's
